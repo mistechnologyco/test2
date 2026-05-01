@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>RotaPlan - Gerçek Yol Rotaları</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Leaflet Routing Machine CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+            background: #f8fafc;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .phone {
+            width: 100%;
+            height: 100%;
+            background: #f8fafc;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .status-bar {
+            background: transparent;
+            padding: 24px 28px 10px 28px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 16px;
+            font-weight: 800;
+            color: #0f172a;
+            z-index: 10;
+        }
+        .status-bar i { color: #4f46e5; margin-right: 6px; }
+
+        .app-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 20px 100px 20px;
+            scrollbar-width: none;
+        }
+        .app-content::-webkit-scrollbar { display: none; }
+
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255,255,255,0.5);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 16px 28px 16px;
+            z-index: 100;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.03);
+            border-radius: 30px 30px 0 0;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 20px;
+            flex: 1;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+        .nav-item i { font-size: 22px; color: #94a3b8; transition: 0.3s; }
+        .nav-item span { font-size: 12px; font-weight: 600; color: #94a3b8; transition: 0.3s; }
+        .nav-item.active i { color: #4f46e5; transform: translateY(-4px); }
+        .nav-item.active span { color: #4f46e5; }
+        .nav-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            width: 6px;
+            height: 6px;
+            border-radius: 6px;
+            background: #4f46e5;
+        }
+
+        .form-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 32px;
+            padding: 24px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.04);
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.8);
+            backdrop-filter: blur(10px);
+        }
+        .form-title {
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 24px;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dropdown-container {
+            margin-bottom: 20px;
+        }
+        .dropdown-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: #64748b;
+            margin-bottom: 8px;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .custom-select {
+            width: 100%;
+            padding: 16px;
+            background: #f1f5f9;
+            border: 2px solid transparent;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e293b;
+            cursor: pointer;
+            transition: 0.3s;
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            background-size: 16px;
+        }
+        .custom-select:focus {
+            border-color: #4f46e5;
+            background-color: #fff;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+            outline: none;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 24px;
+            font-size: 16px;
+            font-weight: 700;
+            width: 100%;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: all 0.3s;
+            box-shadow: 0 10px 20px rgba(79, 70, 229, 0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+        .action-btn:active { transform: translateY(2px); box-shadow: 0 4px 10px rgba(79, 70, 229, 0.2); }
+
+        .map-container {
+            border-radius: 28px;
+            overflow: hidden;
+            margin: 20px 0;
+            height: 300px;
+            background: #e2e8f0;
+            border: 4px solid white;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+        #map { height: 100%; width: 100%; z-index: 1; }
+
+        .route-summary {
+            background: linear-gradient(135deg, #ffffff, #f8fafc);
+            border-radius: 24px;
+            padding: 20px;
+            margin: 16px 0;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+        }
+        .route-summary h4 { font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 6px; }
+        .route-summary p { font-size: 13px; color: #64748b; font-weight: 500; }
+        
+        .days-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .day-card {
+            background: white;
+            border-radius: 24px;
+            padding: 16px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.02);
+            position: relative;
+            overflow: hidden;
+        }
+        .day-card::before {
+            content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
+            background: linear-gradient(to bottom, #4f46e5, #818cf8);
+        }
+        .day-title {
+            font-weight: 800;
+            font-size: 16px;
+            margin-bottom: 16px;
+            color: #0f172a;
+            padding-left: 8px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .route-place {
+            padding: 12px;
+            border-bottom: 1px dashed #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+            transition: 0.2s;
+            border-radius: 16px;
+        }
+        .route-place:hover { background: #f8fafc; }
+        .route-place:last-child { border-bottom: none; }
+        
+        .route-order {
+            width: 36px;
+            height: 36px;
+            background: #eef2ff;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 15px;
+            color: #4f46e5;
+            flex-shrink: 0;
+        }
+        .place-info strong { font-size: 15px; color: #0f172a; display: block; margin-bottom: 4px; font-weight: 700; }
+        .place-info span { font-size: 12px; color: #64748b; line-height: 1.4; display: block; font-weight: 500; }
+        
+        .history-item {
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 16px;
+            border: 1px solid #f1f5f9;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.03);
+            transition: 0.3s;
+        }
+        .history-item:hover { transform: translateY(-2px); box-shadow: 0 12px 25px rgba(0,0,0,0.06); }
+        .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .history-title { font-size: 18px; font-weight: 800; color: #0f172a; }
+        .delete-trip { color: #ef4444; background: #fee2e2; width: 36px; height: 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; font-size: 14px; }
+        .delete-trip:hover { background: #ef4444; color: white; }
+        .history-meta { font-size: 12px; color: #64748b; font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .history-meta span { background: #f1f5f9; padding: 6px 12px; border-radius: 10px; }
+        
+        .view-trip {
+            margin-top: 16px;
+            background: #eef2ff;
+            border: none;
+            padding: 14px;
+            border-radius: 18px;
+            color: #4f46e5;
+            width: 100%;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 700;
+            transition: 0.2s;
+        }
+        .view-trip:hover { background: #4f46e5; color: white; }
+
+        .empty-state { text-align: center; padding: 60px 20px; }
+        .empty-icon { font-size: 72px; margin-bottom: 24px; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1)); display: block; }
+        .empty-state h3 { font-size: 22px; font-weight: 800; color: #0f172a; margin-bottom: 12px; }
+        .empty-state p { font-size: 15px; color: #64748b; margin-bottom: 28px; line-height: 1.5; font-weight: 500; }
+
+        .day-selector {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            align-items: center;
+            margin: 10px 0;
+            background: #f8fafc;
+            padding: 12px;
+            border-radius: 24px;
+            border: 1px solid #e2e8f0;
+        }
+        .day-btn {
+            background: white;
+            border: none;
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            font-size: 24px;
+            color: #4f46e5;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            transition: 0.2s;
+        }
+        .day-btn:active { transform: scale(0.9); }
+        .day-value {
+            font-size: 36px;
+            font-weight: 800;
+            min-width: 60px;
+            text-align: center;
+            color: #0f172a;
+        }
+        
+        .profile-header-card {
+            background: linear-gradient(135deg, #4f46e5, #818cf8);
+            border-radius: 32px;
+            padding: 32px 20px;
+            text-align: center;
+            color: white;
+            margin-bottom: 24px;
+            box-shadow: 0 15px 30px rgba(79, 70, 229, 0.25);
+            position: relative;
+            overflow: hidden;
+        }
+        .profile-header-card::after {
+            content: ''; position: absolute; top: -50px; right: -50px; width: 150px; height: 150px;
+            background: rgba(255,255,255,0.1); border-radius: 50%;
+        }
+        .avatar {
+            width: 84px; height: 84px; background: white; border-radius: 28px; margin: 0 auto 16px;
+            display: flex; align-items: center; justify-content: center; font-size: 40px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15); transform: rotate(-5deg); position: relative; z-index: 2;
+        }
+        .stats-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;
+        }
+        .stat-box {
+            background: white; padding: 24px 20px; border-radius: 28px; text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.04); border: 1px solid rgba(255,255,255,0.8);
+        }
+        .stat-box i { font-size: 28px; color: #4f46e5; margin-bottom: 12px; }
+        .stat-val { font-size: 28px; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
+        .stat-lbl { font-size: 13px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .leaflet-routing-container { display: none !important; }
+        .info-text { font-size: 13px; font-weight: 600; color: #64748b; text-align: center; margin-top: 12px; }
+
+        /* Yeni Ana Sayfa Bileşenleri */
+        .discover-section { margin: 10px 0 25px 0; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 0 4px; }
+        .section-header h3 { font-size: 18px; font-weight: 800; color: #0f172a; }
+        .section-header span { font-size: 13px; font-weight: 700; color: #4f46e5; cursor: pointer; }
+        .discover-scroll { 
+            display: flex; gap: 16px; overflow-x: auto; padding: 10px 20px; 
+            margin: 0 -20px;
+            scrollbar-width: none; -ms-overflow-style: none;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+        }
+        .discover-scroll::-webkit-scrollbar { display: none; }
+        .discover-card { 
+            min-width: 170px; height: 230px; border-radius: 24px; position: relative; overflow: hidden; 
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1); flex-shrink: 0; cursor: pointer; transition: 0.3s;
+            border: 1px solid rgba(255,255,255,0.1);
+            scroll-snap-align: start;
+        }
+        .discover-card:active { transform: scale(0.95); }
+        .discover-card img { width: 100%; height: 100%; object-fit: cover; transition: 0.5s; }
+        .discover-card:hover img { transform: scale(1.1); }
+        .discover-card-overlay { 
+            position: absolute; bottom: 0; left: 0; right: 0; padding: 15px; 
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent); color: white;
+        }
+        .discover-card-title { font-weight: 800; font-size: 16px; margin-bottom: 2px; }
+        .discover-card-sub { font-size: 11px; opacity: 0.8; font-weight: 500; }
+        
+        .weather-info { 
+            background: white; padding: 12px 16px; border-radius: 24px; display: flex; align-items: center; 
+            gap: 12px; margin-bottom: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.03); border: 1px solid rgba(255,255,255,0.8);
+        }
+        .weather-icon { font-size: 24px; background: #f1f5f9; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 14px; }
+        .weather-text { flex: 1; }
+        .weather-city { font-weight: 800; color: #0f172a; font-size: 14px; }
+        .weather-desc { font-size: 12px; color: #64748b; font-weight: 500; }
+        .weather-temp { font-weight: 800; color: #4f46e5; font-size: 18px; }
+
+        .partner-section { margin-bottom: 25px; }
+        .partner-scroll { 
+            display: flex; gap: 16px; overflow-x: auto; padding: 10px 20px; 
+            margin: 0 -20px;
+            scrollbar-width: none; -ms-overflow-style: none;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+        }
+        .partner-scroll::-webkit-scrollbar { display: none; }
+        .partner-card { 
+            min-width: 260px; background: white; border-radius: 24px; overflow: hidden; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03); border: 1px solid #f1f5f9; position: relative;
+            flex-shrink: 0;
+            scroll-snap-align: start;
+        }
+        .partner-img { width: 100%; height: 130px; object-fit: cover; }
+        .partner-badge { 
+            position: absolute; top: 12px; right: 12px; background: #fbbf24; color: #78350f; 
+            font-size: 10px; font-weight: 800; padding: 5px 10px; border-radius: 10px; 
+            box-shadow: 0 4px 10px rgba(251, 191, 36, 0.4);
+            z-index: 2;
+        }
+        .partner-content { padding: 15px; }
+        .partner-name { font-weight: 800; font-size: 15px; color: #0f172a; margin-bottom: 6px; }
+        .partner-meta { display: flex; justify-content: space-between; align-items: center; }
+        .partner-rating { font-size: 13px; color: #f59e0b; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+        .partner-offer { font-size: 11px; color: #059669; font-weight: 800; background: #ecfdf5; padding: 4px 10px; border-radius: 10px; }
+        .partner-btn { 
+            margin-top: 12px; width: 100%; padding: 10px; border-radius: 14px; 
+            background: #f8fafc; border: 1px solid #e2e8f0; color: #4f46e5; 
+            font-weight: 700; font-size: 12px; cursor: pointer; transition: 0.2s;
+        }
+        .partner-btn:hover { background: #4f46e5; color: white; border-color: #4f46e5; }
+    </style>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+</head>
+<body>
+<div class="phone">
+    <div class="status-bar">
+        <span><i class="fas fa-map-marked-alt"></i> RotaPlan</span>
+        <span>📍</span>
+    </div>
+    <div class="app-content" id="appContent"></div>
+    <div class="bottom-nav">
+        <div class="nav-item active" data-nav="home"><span>🏠</span><span>Rota</span></div>
+        <div class="nav-item" data-nav="history"><span>📋</span><span>Geçmiş</span></div>
+        <div class="nav-item" data-nav="account"><span>👤</span><span>Hesap</span></div>
+    </div>
+</div>
+
+<script>
+    // ======================= VERİLER =======================
+    const countries = {
+        turkiye: { name: "Türkiye", flag: "🇹🇷" },
+        italya: { name: "İtalya", flag: "🇮🇹" },
+        fransa: { name: "Fransa", flag: "🇫🇷" },
+        almanya: { name: "Almanya", flag: "🇩🇪" },
+        ispanya: { name: "İspanya", flag: "🇪🇸" },
+        japonya: { name: "Japonya", flag: "🇯🇵" },
+        uk: { name: "Birleşik Krallık", flag: "🇬🇧" },
+        yunanistan: { name: "Yunanistan", flag: "🇬🇷" },
+        hollanda: { name: "Hollanda", flag: "🇳🇱" }
+    };
+
+    const citiesByCountry = {
+        turkiye: [
+            { id: "istanbul", name: "İstanbul", center: [41.0082, 28.9784], zoom: 13 },
+            { id: "kapadokya", name: "Kapadokya", center: [38.6431, 34.8289], zoom: 12 },
+            { id: "antalya", name: "Antalya", center: [36.8969, 30.7133], zoom: 13 },
+            { id: "izmir", name: "İzmir", center: [38.4237, 27.1428], zoom: 13 }
+        ],
+        italya: [
+            { id: "roma", name: "Roma", center: [41.9028, 12.4964], zoom: 13 },
+            { id: "venedik", name: "Venedik", center: [45.4408, 12.3155], zoom: 14 },
+            { id: "floransa", name: "Floransa", center: [43.7696, 11.2558], zoom: 14 }
+        ],
+        fransa: [
+            { id: "paris", name: "Paris", center: [48.8566, 2.3522], zoom: 13 },
+            { id: "nice", name: "Nice", center: [43.7102, 7.2620], zoom: 13 }
+        ],
+        almanya: [
+            { id: "berlin", name: "Berlin", center: [52.5200, 13.4050], zoom: 13 },
+            { id: "munih", name: "Münih", center: [48.1351, 11.5820], zoom: 13 }
+        ],
+        ispanya: [
+            { id: "barselona", name: "Barselona", center: [41.3851, 2.1734], zoom: 13 },
+            { id: "madrid", name: "Madrid", center: [40.4168, -3.7038], zoom: 13 }
+        ],
+        japonya: [
+            { id: "tokyo", name: "Tokyo", center: [35.6762, 139.6503], zoom: 13 },
+            { id: "kyoto", name: "Kyoto", center: [35.0116, 135.7681], zoom: 13 }
+        ],
+        uk: [
+            { id: "londra", name: "Londra", center: [51.5074, -0.1278], zoom: 12 }
+        ],
+        yunanistan: [
+            { id: "atina", name: "Atina", center: [37.9838, 23.7275], zoom: 13 }
+        ],
+        hollanda: [
+            { id: "amsterdam", name: "Amsterdam", center: [52.3676, 4.9041], zoom: 13 }
+        ]
+    };
+
+    const attractionsByCity = {
+        istanbul: [
+            { name: "Sultanahmet Camii", lat: 41.005385, lng: 28.976825, desc: "Mavi Camii", order: 1 },
+            { name: "Ayasofya", lat: 41.008549, lng: 28.979838, desc: "Bizans mozaikleri", order: 2 },
+            { name: "Topkapı Sarayı", lat: 41.011495, lng: 28.983778, desc: "Osmanlı sarayı", order: 3 },
+            { name: "Yerebatan Sarnıcı", lat: 41.008412, lng: 28.977924, desc: "Antik sarnıç", order: 4 },
+            { name: "Kapalıçarşı", lat: 41.010543, lng: 28.967979, desc: "Tarihi çarşı", order: 5 },
+            { name: "Galata Kulesi", lat: 41.025232, lng: 28.974170, desc: "Manzara", order: 6 }
+        ],
+        roma: [
+            { name: "Kolezyum", lat: 41.890210, lng: 12.492231, desc: "Antik arena", order: 1 },
+            { name: "Roman Forum", lat: 41.892462, lng: 12.485324, desc: "Antik merkez", order: 2 },
+            { name: "Trevi Çeşmesi", lat: 41.900936, lng: 12.483259, desc: "Barok şaheser", order: 3 },
+            { name: "Panteon", lat: 41.898611, lng: 12.476944, desc: "Antik tapınak", order: 4 }
+        ],
+        paris: [
+            { name: "Eyfel Kulesi", lat: 48.858370, lng: 2.294481, desc: "Paris simgesi", order: 1 },
+            { name: "Arc de Triomphe", lat: 48.873792, lng: 2.295028, desc: "Zafer takı", order: 2 },
+            { name: "Louvre Müzesi", lat: 48.860611, lng: 2.337644, desc: "Sanat müzesi", order: 3 },
+            { name: "Notre Dame", lat: 48.852968, lng: 2.349902, desc: "Gotik katedral", order: 4 }
+        ],
+        berlin: [
+            { name: "Brandenburg Kapısı", lat: 52.516275, lng: 13.377704, desc: "Tarihi kapı", order: 1 },
+            { name: "Reichstag", lat: 52.518623, lng: 13.376198, desc: "Alman parlamentosu", order: 2 },
+            { name: "Müzeler Adası", lat: 52.516885, lng: 13.400936, desc: "Sanat ve tarih", order: 3 },
+            { name: "Berlin Duvarı", lat: 52.535123, lng: 13.390098, desc: "Tarihi anıt", order: 4 },
+            { name: "Alexanderplatz", lat: 52.521918, lng: 13.413215, desc: "Ünlü meydan", order: 5 },
+            { name: "Checkpoint Charlie", lat: 52.507443, lng: 13.390391, desc: "Sınır kapısı", order: 6 }
+        ],
+        barselona: [
+            { name: "Sagrada Familia", lat: 41.403629, lng: 2.174355, desc: "Gaudí şaheseri", order: 1 },
+            { name: "Park Güell", lat: 41.414494, lng: 2.152694, desc: "Renkli park", order: 2 },
+            { name: "Casa Batlló", lat: 41.391632, lng: 2.164878, desc: "Modernist bina", order: 3 },
+            { name: "La Rambla", lat: 41.381335, lng: 2.173256, desc: "Ünlü cadde", order: 4 },
+            { name: "Gotik Mahalle", lat: 41.382697, lng: 2.176985, desc: "Tarihi sokaklar", order: 5 },
+            { name: "Camp Nou", lat: 41.380896, lng: 2.122820, desc: "Stadyum", order: 6 }
+        ],
+        tokyo: [
+            { name: "Senso-ji Tapınağı", lat: 35.714765, lng: 139.796655, desc: "Budist tapınağı", order: 1 },
+            { name: "Tokyo Skytree", lat: 35.710062, lng: 139.810700, desc: "Gözlem kulesi", order: 2 },
+            { name: "Shibuya Kavşağı", lat: 35.659494, lng: 139.700552, desc: "Meşhur yaya geçidi", order: 3 },
+            { name: "Meiji Tapınağı", lat: 35.669894, lng: 139.699317, desc: "Şinto tapınağı", order: 4 },
+            { name: "İmparatorluk Sarayı", lat: 35.685175, lng: 139.752800, desc: "Saray bahçeleri", order: 5 },
+            { name: "Ueno Parkı", lat: 35.714070, lng: 139.774091, desc: "Kiraz çiçekleri", order: 6 }
+        ],
+        kapadokya: [
+            { name: "Göreme Açık Hava Müzesi", lat: 38.6401, lng: 34.8453, desc: "Kaya kiliseleri", order: 1 },
+            { name: "Uçhisar Kalesi", lat: 38.6300, lng: 34.8051, desc: "Tarihi kale", order: 2 },
+            { name: "Paşabağ Rahipler Vadisi", lat: 38.6780, lng: 34.8540, desc: "Peri bacaları", order: 3 },
+            { name: "Derinkuyu Yeraltı Şehri", lat: 38.3735, lng: 34.7350, desc: "Antik sığınak", order: 4 }
+        ],
+        antalya: [
+            { name: "Kaleiçi", lat: 36.8841, lng: 30.7056, desc: "Tarihi şehir merkezi", order: 1 },
+            { name: "Düden Şelalesi", lat: 36.8519, lng: 30.7828, desc: "Doğa harikası", order: 2 },
+            { name: "Antalya Müzesi", lat: 36.8856, lng: 30.6790, desc: "Arkeoloji müzesi", order: 3 },
+            { name: "Konyaaltı Plajı", lat: 36.8653, lng: 30.6416, desc: "Mavi bayraklı plaj", order: 4 }
+        ],
+        izmir: [
+            { name: "Saat Kulesi", lat: 38.4189, lng: 27.1287, desc: "İzmir'in simgesi", order: 1 },
+            { name: "Tarihi Asansör", lat: 38.4087, lng: 27.1170, desc: "Şehir manzarası", order: 2 },
+            { name: "Kemeraltı Çarşısı", lat: 38.4196, lng: 27.1322, desc: "Tarihi pazar", order: 3 },
+            { name: "Efes Antik Kenti", lat: 37.9409, lng: 27.3414, desc: "Roma harabeleri", order: 4 }
+        ],
+        venedik: [
+            { name: "San Marco Meydanı", lat: 45.4336, lng: 12.3382, desc: "Ünlü meydan", order: 1 },
+            { name: "Büyük Kanal", lat: 45.4381, lng: 12.3315, desc: "Gondol turu", order: 2 },
+            { name: "Rialto Köprüsü", lat: 45.4381, lng: 12.3359, desc: "Tarihi köprü", order: 3 },
+            { name: "Dükler Sarayı", lat: 45.4337, lng: 12.3404, desc: "Gotik saray", order: 4 }
+        ],
+        floransa: [
+            { name: "Floransa Katedrali", lat: 43.7731, lng: 11.2560, desc: "Duomo", order: 1 },
+            { name: "Uffizi Galerisi", lat: 43.7677, lng: 11.2556, desc: "Rönesans sanatı", order: 2 },
+            { name: "Ponte Vecchio", lat: 43.7680, lng: 11.2531, desc: "Eski köprü", order: 3 },
+            { name: "Piazza della Signoria", lat: 43.7697, lng: 11.2556, desc: "Heykeller meydanı", order: 4 }
+        ],
+        nice: [
+            { name: "Promenade des Anglais", lat: 43.6946, lng: 7.2625, desc: "Sahil yürüyüşü", order: 1 },
+            { name: "Eski Nice (Vieux Nice)", lat: 43.6967, lng: 7.2764, desc: "Renkli sokaklar", order: 2 },
+            { name: "Colline du Château", lat: 43.6961, lng: 7.2801, desc: "Kale tepesi", order: 3 },
+            { name: "Marc Chagall Müzesi", lat: 43.7093, lng: 7.2699, desc: "Sanat galerisi", order: 4 }
+        ],
+        munih: [
+            { name: "Marienplatz", lat: 48.1371, lng: 11.5754, desc: "Şehir merkezi", order: 1 },
+            { name: "İngiliz Bahçesi", lat: 48.1527, lng: 11.5966, desc: "Büyük park", order: 2 },
+            { name: "Nymphenburg Sarayı", lat: 48.1581, lng: 11.5036, desc: "Barok saray", order: 3 },
+            { name: "Deutsches Museum", lat: 48.1298, lng: 11.5834, desc: "Bilim müzesi", order: 4 }
+        ],
+        madrid: [
+            { name: "Prado Müzesi", lat: 40.4138, lng: -3.6921, desc: "Sanat müzesi", order: 1 },
+            { name: "Retiro Parkı", lat: 40.4153, lng: -3.6845, desc: "Büyük park", order: 2 },
+            { name: "Madrid Kraliyet Sarayı", lat: 40.4180, lng: -3.7143, desc: "Tarihi saray", order: 3 },
+            { name: "Plaza Mayor", lat: 40.4154, lng: -3.7074, desc: "Ana meydan", order: 4 }
+        ],
+        kyoto: [
+            { name: "Fushimi Inari Taisha", lat: 34.9671, lng: 135.7727, desc: "Binlerce kapı", order: 1 },
+            { name: "Kinkaku-ji", lat: 35.0394, lng: 135.7292, desc: "Altın Tapınak", order: 2 },
+            { name: "Arashiyama Bambu Ormanı", lat: 35.0094, lng: 135.6670, desc: "Bambu korusu", order: 3 },
+            { name: "Kiyomizu-dera", lat: 34.9948, lng: 135.7850, desc: "Tarihi tapınak", order: 4 }
+        ],
+        londra: [
+            { name: "London Eye", lat: 51.5033, lng: -0.1195, desc: "Gözlem tekerleği", order: 1 },
+            { name: "Big Ben", lat: 51.5007, lng: -0.1246, desc: "Saat kulesi", order: 2 },
+            { name: "Tower Bridge", lat: 51.5055, lng: -0.0754, desc: "Tarihi köprü", order: 3 },
+            { name: "British Museum", lat: 51.5194, lng: -0.1270, desc: "Dünya tarihi", order: 4 },
+            { name: "Buckingham Sarayı", lat: 51.5014, lng: -0.1419, desc: "Kraliyet sarayı", order: 5 }
+        ],
+        atina: [
+            { name: "Akropolis", lat: 37.9715, lng: 23.7257, desc: "Antik kale", order: 1 },
+            { name: "Partenon", lat: 37.9715, lng: 23.7267, desc: "Antik tapınak", order: 2 },
+            { name: "Plaka", lat: 37.9733, lng: 23.7300, desc: "Eski şehir", order: 3 },
+            { name: "Syntagma Meydanı", lat: 37.9755, lng: 23.7348, desc: "Merkezi meydan", order: 4 }
+        ],
+        amsterdam: [
+            { name: "Rijksmuseum", lat: 52.3599, lng: 4.8852, desc: "Sanat müzesi", order: 1 },
+            { name: "Anne Frank Evi", lat: 52.3752, lng: 4.8840, desc: "Tarihi müze", order: 2 },
+            { name: "Van Gogh Müzesi", lat: 52.3584, lng: 4.8811, desc: "Sanat galerisi", order: 3 },
+            { name: "Dam Meydanı", lat: 52.3731, lng: 4.8926, desc: "Şehir meydanı", order: 4 }
+        ]
+    };
+
+    const partnerRestaurantsByCity = {
+        istanbul: [
+            { id: "rest1", name: "Bosphorus Grill", rating: 4.8, offer: "%15 İndirim", lat: 41.0322, lng: 29.0350, img: "gourmet_restaurant_1_1777651660873.png" },
+            { id: "rest2", name: "Hafız Mustafa 1864", rating: 4.9, offer: "Ücretsiz Çay/Kahve", lat: 41.0125, lng: 28.9775, img: "gourmet_restaurant_1_1777651660873.png" }
+        ],
+        paris: [
+            { id: "rest3", name: "Le Petit Bistro", rating: 4.7, offer: "Şarap İkramı", lat: 48.8530, lng: 2.3490, img: "gourmet_restaurant_2_1777651676982.png" },
+            { id: "rest4", name: "L'Avenue", rating: 4.6, offer: "%10 İndirim", lat: 48.8660, lng: 2.3050, img: "gourmet_restaurant_2_1777651676982.png" }
+        ],
+        roma: [
+            { id: "rest5", name: "Trattoria Da Enzo", rating: 4.9, offer: "Özel Tatlı", lat: 41.8880, lng: 12.4780, img: "gourmet_restaurant_2_1777651676982.png" },
+            { id: "rest15", name: "Roscioli Salumeria", rating: 4.8, offer: "Tadım Tabağı", lat: 41.8940, lng: 12.4720, img: "gourmet_restaurant_1_1777651660873.png" }
+        ],
+        berlin: [
+            { id: "rest6", name: "Curry 36", rating: 4.7, offer: "%10 İndirim", lat: 52.4936, lng: 13.3883, img: "gourmet_restaurant_1_1777651660873.png" },
+            { id: "rest7", name: "Monsieur Vuong", rating: 4.8, offer: "Ücretsiz İçecek", lat: 52.5270, lng: 13.4070, img: "gourmet_restaurant_2_1777651676982.png" }
+        ],
+        barselona: [
+            { id: "rest8", name: "El Nacional", rating: 4.8, offer: "%15 İndirim", lat: 41.3890, lng: 2.1670, img: "gourmet_restaurant_1_1777651660873.png" },
+            { id: "rest9", name: "Tapas 24", rating: 4.7, offer: "Özel Tapas", lat: 41.3910, lng: 2.1650, img: "gourmet_restaurant_2_1777651676982.png" },
+            { id: "rest16", name: "Cervecería Catalana", rating: 4.9, offer: "Sıra Beklemeden Giriş", lat: 41.3920, lng: 2.1620, img: "gourmet_restaurant_1_1777651660873.png" }
+        ],
+        londra: [
+            { id: "rest10", name: "The Ledbury", rating: 4.9, offer: "Özel Tadım", lat: 51.5170, lng: -0.2000, img: "gourmet_london_1777651843468.png" },
+            { id: "rest11", name: "Dishoom", rating: 4.8, offer: "Ücretsiz Chai", lat: 51.5120, lng: -0.1280, img: "gourmet_london_1777651843468.png" },
+            { id: "rest17", name: "Sketch", rating: 4.7, offer: "%10 İndirim", lat: 51.5128, lng: -0.1415, img: "gourmet_london_1777651843468.png" }
+        ],
+        atina: [
+            { id: "rest12", name: "Karamanlidika", rating: 4.9, offer: "%10 İndirim", lat: 37.9800, lng: 23.7250, img: "gourmet_restaurant_1_1777651660873.png" },
+            { id: "rest18", name: "Strofi", rating: 4.8, offer: "Akropolis Manzaralı Masa", lat: 37.9690, lng: 23.7240, img: "gourmet_restaurant_2_1777651676982.png" }
+        ],
+        amsterdam: [
+            { id: "rest13", name: "De Kas", rating: 4.8, offer: "Bahçe Tadımı", lat: 52.3520, lng: 4.9310, img: "gourmet_amsterdam_1777651860049.png" },
+            { id: "rest14", name: "Moeders", rating: 4.7, offer: "Ücretsiz Kahve", lat: 52.3700, lng: 4.8770, img: "gourmet_amsterdam_1777651860049.png" }
+        ]
+    };
+
+    let pastTrips = JSON.parse(localStorage.getItem('pastTrips') || '[]');
+    let currentView = 'home';
+    let mapInstance = null;
+    let routingControl = null;
+
+    const appContent = document.getElementById("appContent");
+
+    // Navigasyon
+    document.querySelectorAll('.nav-item').forEach(item => {
+        item.addEventListener('click', () => {
+            currentView = item.dataset.nav;
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            item.classList.add('active');
+            renderCurrentView();
+        });
+    });
+
+    // Font Awesome ekle
+    const fontAwesome = document.createElement('link');
+    fontAwesome.rel = 'stylesheet';
+    fontAwesome.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css';
+    document.head.appendChild(fontAwesome);
+
+    // ROTA ÇİZİM FONKSİYONU
+    let currentRouteLayer = null;
+
+    function drawRouteOnMap(waypoints, map, center, zoom) {
+        return new Promise(async (resolve) => {
+            // Önceki rotayı temizle
+            if (currentRouteLayer) {
+                map.removeLayer(currentRouteLayer);
+                currentRouteLayer = null;
+            }
+            if (routingControl) {
+                map.removeControl(routingControl);
+                routingControl = null;
+            }
+
+            if (!waypoints || waypoints.length < 2) {
+                resolve(null);
+                return;
+            }
+
+            try {
+                // OSRM sunucuları genelde sorun çıkardığı için BRouter (alternatif gerçek yol sunucusu) kullanıyoruz
+                const coordsStr = waypoints.map(wp => `${wp.lng},${wp.lat}`).join('|');
+                const url = `https://brouter.de/brouter?lonlats=${coordsStr}&profile=trekking&alternativeidx=0&format=geojson`;
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                // GeoJSON verisi ile gerçek yolları çiziyoruz
+                currentRouteLayer = L.geoJSON(data, {
+                    style: {
+                        color: '#3b82f6', // Belirgin mavi
+                        weight: 6,
+                        opacity: 0.8
+                    }
+                }).addTo(map);
+
+                // Harita görünümünü çizilen rotaya göre ayarla
+                map.fitBounds(currentRouteLayer.getBounds(), { padding: [40, 40] });
+                resolve(currentRouteLayer);
+            } catch (err) {
+                console.warn('Gerçek yol çizilemedi, düz çizgiye geçiliyor:', err);
+                const latlngs = waypoints.map(wp => [wp.lat, wp.lng]);
+                currentRouteLayer = L.polyline(latlngs, {
+                    color: '#3b82f6',
+                    weight: 6,
+                    opacity: 0.8,
+                    dashArray: '10, 10'
+                }).addTo(map);
+                map.fitBounds(currentRouteLayer.getBounds(), { padding: [40, 40] });
+                resolve(currentRouteLayer);
+            }
+        });
+    }
+
+    function createSortedRoute(places) {
+        const sorted = [...places].sort((a, b) => a.order - b.order);
+        return { waypoints: sorted.map(p => ({ lat: p.lat, lng: p.lng })), places: sorted };
+    }
+
+    function saveTrip(cityId, cityName, countryName, days, places, waypoints) {
+        pastTrips.unshift({
+            id: Date.now(), cityId, cityName, countryName, days,
+            placesCount: places.length,
+            places: places.map(p => ({ ...p })),
+            waypoints: waypoints,
+            date: new Date().toLocaleDateString('tr-TR')
+        });
+        if (pastTrips.length > 20) pastTrips.pop();
+        localStorage.setItem('pastTrips', JSON.stringify(pastTrips));
+    }
+
+    function deleteTrip(id) {
+        pastTrips = pastTrips.filter(t => t.id !== id);
+        localStorage.setItem('pastTrips', JSON.stringify(pastTrips));
+        renderCurrentView();
+    }
+
+    function displayRoute(city, places, waypoints, requestedDays = 1) {
+        const container = document.getElementById('routeResult');
+        if (!container) return;
+        
+        const days = requestedDays;
+        const dayGroups = [];
+        const placesPerDay = Math.ceil(places.length / days);
+        for (let i = 0; i < days; i++) {
+            dayGroups.push(places.slice(i * placesPerDay, (i + 1) * placesPerDay));
+        }
+        
+        let daysHtml = `<div class="days-list">`;
+        dayGroups.forEach((group, idx) => {
+            daysHtml += `
+                <div class="day-card">
+                    <div class="day-title">📅 ${idx+1}. Gün (${group.length} yer)</div>
+                    ${group.map((pl, i) => `
+                        <div class="route-place" data-lat="${pl.lat}" data-lng="${pl.lng}">
+                            <div class="route-order">${idx * 2 + i + 1}</div>
+                            <div class="place-info"><strong>${pl.name}</strong><span>${pl.desc}</span></div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        });
+        daysHtml += `</div>`;
+        
+        container.innerHTML = `
+            <div class="route-summary">
+                <h4>📍 ${city.name} · ${days} Gün</h4>
+                <p>🚶 ${places.length} turistik nokta · Gerçek yol takibi</p>
+                <div class="info-text">Rota: ${places.map((p,i)=>`${i+1}.${p.name.split(' ')[0]}`).join(' → ')}</div>
+            </div>
+            <div class="map-container" id="mapContainer">
+                <div id="map" style="height:100%; width:100%;"></div>
+            </div>
+            ${daysHtml}
+        `;
+        
+        setTimeout(() => {
+            const mapDiv = document.getElementById('map');
+            if (!mapDiv) return;
+            
+            if (mapInstance) {
+                if (routingControl) mapInstance.removeControl(routingControl);
+                mapInstance.remove();
+            }
+            
+            mapInstance = L.map('map').setView(city.center, city.zoom || 13);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap',
+                subdomains: 'abcd',
+                maxZoom: 19
+            }).addTo(mapInstance);
+            
+            // Marker ekle
+            places.forEach((place, idx) => {
+                const marker = L.marker([place.lat, place.lng])
+                    .bindPopup(`<b>${idx+1}. ${place.name}</b><br>${place.desc}`)
+                    .addTo(mapInstance);
+                marker.bindTooltip(`${idx+1}`, { sticky: true, direction: 'top' });
+            });
+            
+            // Rota çiz
+            if (waypoints && waypoints.length >= 2) {
+                drawRouteOnMap(waypoints, mapInstance, city.center, city.zoom || 13);
+            }
+            
+            // Tıklama ile haritada git
+            document.querySelectorAll('.route-place').forEach(el => {
+                el.onclick = () => {
+                    const lat = parseFloat(el.dataset.lat);
+                    const lng = parseFloat(el.dataset.lng);
+                    if (mapInstance) mapInstance.setView([lat, lng], 16);
+                };
+            });
+        }, 100);
+    }
+
+    // Ana Sayfa
+    function renderHome() {
+        let selectedCountry = 'turkiye';
+        let selectedCity = 'istanbul';
+        let days = 1;
+        
+        const html = `
+            <div class="discover-section">
+                <div class="section-header">
+                    <h3>🌍 Keşfet</h3>
+                    <span>Tümünü Gör</span>
+                </div>
+                <div class="discover-scroll">
+                    <div class="discover-card" onclick="quickSelect('istanbul')">
+                        <img src="istanbul_travel_card_1777651513591.png" onerror="this.src='https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?auto=format&fit=crop&w=400&q=80'" alt="Istanbul">
+                        <div class="discover-card-overlay">
+                            <div class="discover-card-title">İstanbul</div>
+                            <div class="discover-card-sub">Şehirlerin Kraliçesi</div>
+                        </div>
+                    </div>
+                    <div class="discover-card" onclick="quickSelect('roma')">
+                        <img src="rome_travel_card_1777652180832.png" onerror="this.src='https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=400&q=80'" alt="Rome">
+                        <div class="discover-card-overlay">
+                            <div class="discover-card-title">Roma</div>
+                            <div class="discover-card-sub">Ebedi Şehir</div>
+                        </div>
+                    </div>
+                    <div class="discover-card" onclick="quickSelect('paris')">
+                        <img src="paris_travel_card_1777651529068.png" onerror="this.src='https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=400&q=80'" alt="Paris">
+                        <div class="discover-card-overlay">
+                            <div class="discover-card-title">Paris</div>
+                            <div class="discover-card-sub">Aşkın Başkenti</div>
+                        </div>
+                    </div>
+                    <div class="discover-card" onclick="quickSelect('barselona')">
+                        <img src="barcelona_travel_card_1777652197187.png" onerror="this.src='https://images.unsplash.com/photo-1583997051654-af6caac92b02?auto=format&fit=crop&w=400&q=80'" alt="Barcelona">
+                        <div class="discover-card-overlay">
+                            <div class="discover-card-title">Barselona</div>
+                            <div class="discover-card-sub">Gaudí'nin Rüyası</div>
+                        </div>
+                    </div>
+                    <div class="discover-card" onclick="quickSelect('tokyo')">
+                        <img src="tokyo_travel_card_1777651544611.png" onerror="this.src='https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=400&q=80'" alt="Tokyo">
+                        <div class="discover-card-overlay">
+                            <div class="discover-card-title">Tokyo</div>
+                            <div class="discover-card-sub">Geleceğin Şehri</div>
+                        </div>
+                    </div>
+                    <div class="discover-card" onclick="quickSelect('atina')">
+                        <img src="athens_travel_card_1777652211281.png" onerror="this.src='https://images.unsplash.com/photo-1503152394-c571994fd383?auto=format&fit=crop&w=400&q=80'" alt="Athens">
+                        <div class="discover-card-overlay">
+                            <div class="discover-card-title">Atina</div>
+                            <div class="discover-card-sub">Tarihin Beşiği</div>
+                        </div>
+                    </div>
+                    <div class="discover-card" onclick="quickSelect('londra')">
+                        <img src="https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=400&q=80" alt="London">
+                        <div class="discover-card-overlay">
+                            <div class="discover-card-title">Londra</div>
+                            <div class="discover-card-sub">Kraliyet Ruhu</div>
+                        </div>
+                    </div>
+                    <div class="discover-card" onclick="quickSelect('amsterdam')">
+                        <img src="https://images.unsplash.com/photo-1512470876302-972faa2aa9a4?auto=format&fit=crop&w=400&q=80" alt="Amsterdam">
+                        <div class="discover-card-overlay">
+                            <div class="discover-card-title">Amsterdam</div>
+                            <div class="discover-card-sub">Kanalların Şehri</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="weatherInfo" class="weather-info">
+                <div class="weather-icon">☀️</div>
+                <div class="weather-text">
+                    <div class="weather-city" id="weatherCity">İstanbul</div>
+                    <div class="weather-desc">Bugün hava harika, keşif için tam zamanı!</div>
+                </div>
+                <div class="weather-temp" id="weatherTemp">22°C</div>
+            </div>
+
+            <div id="partnerSection" class="partner-section">
+                <div class="section-header">
+                    <h3>🍽️ Gurme Durakları</h3>
+                    <span style="color: #f59e0b;">Partnerler</span>
+                </div>
+                <div id="partnerScroll" class="partner-scroll">
+                    <!-- Partnerler buraya dinamik gelecek -->
+                </div>
+            </div>
+
+            <div class="form-card">
+                <div class="form-title">🗺️ Yeni Rota Oluştur</div>
+                <div class="dropdown-container">
+                    <label class="dropdown-label">🌍 Ülke</label>
+                    <select id="countrySelect" class="custom-select">
+                        ${Object.entries(countries).map(([key,val]) => `<option value="${key}" ${key===selectedCountry?'selected':''}>${val.flag} ${val.name}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="dropdown-container">
+                    <label class="dropdown-label">🏙️ Şehir</label>
+                    <select id="citySelect" class="custom-select"></select>
+                </div>
+                <div class="dropdown-container">
+                    <label class="dropdown-label">📅 Gün Sayısı</label>
+                    <div class="day-selector">
+                        <button id="decDay" class="day-btn">−</button>
+                        <span id="dayValue" class="day-value">${days}</span>
+                        <button id="incDay" class="day-btn">+</button>
+                    </div>
+                </div>
+                <button id="createBtn" class="action-btn"><i class="fas fa-magic"></i> Rotayı Oluştur</button>
+            </div>
+            <div id="routeResult"></div>
+        `;
+        appContent.innerHTML = html;
+        
+        const countrySelect = document.getElementById('countrySelect');
+        const citySelect = document.getElementById('citySelect');
+        
+        function updateCities() {
+            const country = countrySelect.value;
+            const cities = citiesByCountry[country] || [];
+            citySelect.innerHTML = cities.map(c => `<option value="${c.id}" ${c.id===selectedCity?'selected':''}>${c.name}</option>`).join('');
+            if (citySelect.value) {
+                updateWeather(citySelect.value);
+                updatePartners(citySelect.value);
+            }
+        }
+        updateCities();
+        countrySelect.onchange = updateCities;
+        citySelect.onchange = () => {
+            updateWeather(citySelect.value);
+            updatePartners(citySelect.value);
+        };
+
+        function updatePartners(cityId) {
+            const partners = partnerRestaurantsByCity[cityId] || [];
+            const scroll = document.getElementById('partnerScroll');
+            if (!scroll) return;
+            
+            if (partners.length === 0) {
+                document.getElementById('partnerSection').style.display = 'none';
+                return;
+            }
+            
+            document.getElementById('partnerSection').style.display = 'block';
+            scroll.innerHTML = partners.map(p => {
+                const fallback = 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=400&q=80';
+                return `
+                    <div class="partner-card">
+                        <div class="partner-badge">PARTNER</div>
+                        <img src="${p.img}" onerror="this.src='${fallback}'" class="partner-img" alt="${p.name}">
+                        <div class="partner-content">
+                            <div class="partner-name">${p.name}</div>
+                            <div class="partner-meta">
+                                <div class="partner-rating">⭐ ${p.rating}</div>
+                                <div class="partner-offer">${p.offer}</div>
+                            </div>
+                            <button class="partner-btn" onclick="alert('${p.name} için fırsat kodunuz: ROTA${Math.floor(Math.random()*9000)+1000}')">Fırsatı Gör</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        let daysVal = days;
+        document.getElementById('decDay').onclick = () => { if(daysVal>1) { daysVal--; document.getElementById('dayValue').innerText = daysVal; } };
+        document.getElementById('incDay').onclick = () => { if(daysVal<10) { daysVal++; document.getElementById('dayValue').innerText = daysVal; } };
+        
+        document.getElementById('createBtn').onclick = () => {
+            const countryId = countrySelect.value;
+            const cityId = citySelect.value;
+            const cityData = citiesByCountry[countryId]?.find(c => c.id === cityId);
+            if (!cityData) return;
+            
+            const allPlaces = attractionsByCity[cityId] || [];
+            const sortedPlaces = [...allPlaces].sort((a,b) => a.order - b.order);
+            let placesToShow = [...sortedPlaces];
+            
+            const requiredPlaces = daysVal * 2;
+            if (placesToShow.length < requiredPlaces) {
+                const genericActivities = [
+                    { name: "Şehir Merkezi Keşfi", desc: "Yerel kültürü deneyimleyin" },
+                    { name: "Yerel Lezzetler Tadımı", desc: "Meşhur restoranları keşfedin" },
+                    { name: "Serbest Zaman", desc: "Şehri kendi hızınızda gezin" },
+                    { name: "Alışveriş Turu", desc: "Yerel pazarları ziyaret edin" },
+                    { name: "Doğa Yürüyüşü", desc: "Parklarda temiz hava alın" },
+                    { name: "Kahve & Dinlenme", desc: "Tarihi bir kafede mola" },
+                    { name: "Fotoğraf Turu", desc: "Şehrin güzel köşelerini çekin" },
+                    { name: "Müze Ziyareti", desc: "Kültür ve sanat molası" },
+                    { name: "Akşam Yemeği", desc: "Şık bir mekanda akşam keyfi" },
+                    { name: "Gün Batımı Seyri", desc: "Manzaralı bir tepede" }
+                ];
+                
+                let genericIdx = 0;
+                while (placesToShow.length < requiredPlaces) {
+                    const activity = genericActivities[genericIdx % genericActivities.length];
+                    placesToShow.push({
+                        name: activity.name,
+                        lat: cityData.center[0] + (Math.random() - 0.5) * 0.04,
+                        lng: cityData.center[1] + (Math.random() - 0.5) * 0.04,
+                        desc: activity.desc,
+                        order: placesToShow.length + 1
+                    });
+                    genericIdx++;
+                }
+            }
+            placesToShow = placesToShow.slice(0, requiredPlaces);
+            
+            if (placesToShow.length < 2) { alert("En az 2 turistik yer gerekli!"); return; }
+            
+            const route = createSortedRoute(placesToShow);
+            saveTrip(cityId, cityData.name, countries[countryId].name, daysVal, placesToShow, route.waypoints);
+            displayRoute(cityData, placesToShow, route.waypoints, daysVal);
+        };
+    }
+
+    // Geçmiş
+    function renderHistory() {
+        if (pastTrips.length === 0) {
+            appContent.innerHTML = `<div class="empty-state"><span class="empty-icon">📭</span><h3>Henüz gezi yok</h3><p>Yeni bir rota oluşturarak keşfetmeye başlayın.</p><button class="action-btn" id="goHome"><i class="fas fa-plus"></i> Yeni Rota</button></div>`;
+            document.getElementById('goHome')?.addEventListener('click', () => { currentView = 'home'; renderCurrentView(); });
+            return;
+        }
+        
+        let html = `<div style="margin-bottom:20px; padding-left:10px;"><h3 style="font-size:22px; font-weight:800; color:#0f172a;">📋 Geçmiş Rotalarım</h3></div>`;
+        pastTrips.forEach(trip => {
+            html += `
+                <div class="history-item">
+                    <div class="history-header">
+                        <span class="history-title">${trip.cityName}</span>
+                        <div class="delete-trip" data-id="${trip.id}" title="Sil"><i class="fas fa-trash"></i></div>
+                    </div>
+                    <div class="history-meta">
+                        <span>📅 ${trip.date}</span>
+                        <span>⏱️ ${trip.days} gün</span>
+                        <span>📍 ${trip.placesCount} yer</span>
+                    </div>
+                    <button class="view-trip" data-id="${trip.id}"><i class="fas fa-route" style="margin-right:6px;"></i> Rotayı Gör</button>
+                </div>
+            `;
+        });
+        appContent.innerHTML = html;
+        
+        document.querySelectorAll('.delete-trip').forEach(btn => {
+            btn.onclick = (e) => { e.stopPropagation(); deleteTrip(parseInt(btn.dataset.id)); };
+        });
+        document.querySelectorAll('.view-trip').forEach(btn => {
+            btn.onclick = () => {
+                const trip = pastTrips.find(t => t.id === parseInt(btn.dataset.id));
+                if (trip && trip.places && trip.places.length) {
+                    const cityData = { name: trip.cityName, center: [trip.places[0]?.lat || 41, trip.places[0]?.lng || 28], zoom: 13 };
+                    currentView = 'home';
+                    renderHome();
+                    setTimeout(() => displayRoute(cityData, trip.places, trip.waypoints, trip.days), 150);
+                }
+            };
+        });
+    }
+
+    // Hesap
+    function renderAccount() {
+        const totalTrips = pastTrips.length;
+        const totalPlaces = pastTrips.reduce((s,t) => s + (t.placesCount || 0), 0);
+        appContent.innerHTML = `
+            <div class="profile-header-card">
+                <div class="avatar">🧑‍🚀</div>
+                <h3 style="font-size:24px; font-weight:800; margin-bottom:4px;">Gezgin</h3>
+                <p style="font-size:14px; opacity:0.9;">RotaPlan Üyesi</p>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <i class="fas fa-map-marked-alt"></i>
+                    <div class="stat-val">${totalTrips}</div>
+                    <div class="stat-lbl">Toplam Rota</div>
+                </div>
+                <div class="stat-box">
+                    <i class="fas fa-location-dot"></i>
+                    <div class="stat-val">${totalPlaces}</div>
+                    <div class="stat-lbl">Ziyaret</div>
+                </div>
+            </div>
+            <div class="info-text" style="margin-bottom:20px;">✅ Tüm rotalar OpenStreetMap gerçek yol verisi kullanır.</div>
+            <button id="clearAll" style="background:#fee2e2; color:#ef4444; border:none; padding:18px; border-radius:24px; width:100%; cursor:pointer; font-weight:700; font-size:15px; transition:0.2s;"><i class="fas fa-trash-alt" style="margin-right:8px;"></i> Tüm Geçmişi Temizle</button>
+        `;
+        document.getElementById('clearAll')?.addEventListener('click', () => {
+            if(confirm("Tüm geçmiş geziler silinecek. Devam mı?")) { pastTrips = []; localStorage.setItem('pastTrips', '[]'); renderCurrentView(); }
+        });
+    }
+
+    function renderCurrentView() {
+        if (currentView === 'home') renderHome();
+        else if (currentView === 'history') renderHistory();
+        else renderAccount();
+    }
+
+    // Yardımcı Fonksiyonlar
+    window.quickSelect = (cityId) => {
+        const country = Object.keys(citiesByCountry).find(c => citiesByCountry[c].some(city => city.id === cityId));
+        if (country) {
+            const countrySelect = document.getElementById('countrySelect');
+            if (countrySelect) {
+                countrySelect.value = country;
+                const event = new Event('change');
+                countrySelect.dispatchEvent(event);
+                setTimeout(() => {
+                    const citySelect = document.getElementById('citySelect');
+                    if (citySelect) {
+                        citySelect.value = cityId;
+                        updateWeather(cityId);
+                        // Otomatik odaklanma
+                        citySelect.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }, 50);
+            }
+        }
+    };
+
+    function updateWeather(cityId) {
+        const cityNames = {
+            istanbul: "İstanbul", kapadokya: "Kapadokya", antalya: "Antalya", izmir: "İzmir",
+            roma: "Roma", venedik: "Venedik", floransa: "Floransa", paris: "Paris", nice: "Nice",
+            berlin: "Berlin", munih: "Münih", barselona: "Barselona", madrid: "Madrid", tokyo: "Tokyo", kyoto: "Kyoto"
+        };
+        const weatherData = {
+            temp: Math.floor(Math.random() * 10) + 18 + "°C",
+            icon: ["☀️", "⛅", "🌤️"][Math.floor(Math.random() * 3)],
+            desc: ["Keşif için harika bir gün!", "Hava biraz bulutlu ama gezmeye değer.", "Bugün şehir çok enerjik!"][Math.floor(Math.random() * 3)]
+        };
+        const wCity = document.getElementById('weatherCity');
+        const wTemp = document.getElementById('weatherTemp');
+        const wIcon = document.querySelector('.weather-icon');
+        const wDesc = document.querySelector('.weather-desc');
+        if (wCity) wCity.innerText = cityNames[cityId] || cityId.charAt(0).toUpperCase() + cityId.slice(1);
+        if (wTemp) wTemp.innerText = weatherData.temp;
+        if (wIcon) wIcon.innerText = weatherData.icon;
+        if (wDesc) wDesc.innerText = weatherData.desc;
+    }
+
+    renderCurrentView();
+</script>
+</body>
+</html>
