@@ -431,7 +431,43 @@
             background: #f8fafc; border: 1px solid #e2e8f0; color: #4f46e5; 
             font-weight: 700; font-size: 12px; cursor: pointer; transition: 0.2s;
         }
-        .partner-btn:hover { background: #4f46e5; color: white; border-color: #4f46e5; }
+        .partner-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* Rota Yemek Önerisi Kartı */
+        .meal-recommendation {
+            background: #fffbeb;
+            border: 1px dashed #fbbf24;
+            padding: 18px;
+            border-radius: 24px;
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+        .meal-recommendation::before {
+            content: 'YEMEK ÖNERİSİ';
+            position: absolute; top: 0; right: 0;
+            background: #fbbf24; color: #78350f;
+            font-size: 9px; font-weight: 900;
+            padding: 4px 10px;
+            border-radius: 0 0 0 12px;
+        }
+        .meal-icon { font-size: 24px; color: #d97706; background: white; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 15px; flex-shrink: 0; }
+        .meal-info h4 { font-size: 15px; font-weight: 800; color: #92400e; margin-bottom: 2px; }
+        .meal-info p { font-size: 12px; color: #b45309; font-weight: 600; }
+        .meal-offer { font-size: 11px; background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 10px; font-weight: 800; margin-top: 8px; display: inline-block; border: 1px solid #fde68a; }
+        
+        .meal-badge {
+            background: #d97706; color: white; font-size: 10px; font-weight: 900; 
+            padding: 2px 8px; border-radius: 6px; margin-bottom: 6px; display: inline-block;
+        }
+        .meal-nav-btn {
+            background: #92400e; color: white; border: none; padding: 8px 12px; 
+            border-radius: 12px; font-size: 11px; font-weight: 700; cursor: pointer;
+            margin-top: 10px; display: flex; align-items: center; gap: 6px;
+        }
     </style>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
@@ -640,29 +676,36 @@
     const partnerRestaurantsByCity = {
         istanbul: [
             { id: "rest1", name: "Bosphorus Grill", rating: 4.8, offer: "%15 İndirim", lat: 41.0322, lng: 29.0350, img: "gourmet_restaurant_1_1777651660873.png" },
-            { id: "rest2", name: "Hafız Mustafa 1864", rating: 4.9, offer: "Ücretsiz Çay/Kahve", lat: 41.0125, lng: 28.9775, img: "gourmet_restaurant_1_1777651660873.png" }
+            { id: "rest2", name: "Hafız Mustafa 1864", rating: 4.9, offer: "Ücretsiz Çay/Kahve", lat: 41.0125, lng: 28.9775, img: "gourmet_restaurant_1_1777651660873.png" },
+            { id: "rest19", name: "Nusr-Et Steakhouse", rating: 4.7, offer: "Özel Kokteyl", lat: 41.0085, lng: 28.9730, img: "gourmet_restaurant_1_1777651660873.png" },
+            { id: "rest20", name: "Mikla Restaurant", rating: 4.9, offer: "%10 İndirim", lat: 41.0345, lng: 28.9810, img: "gourmet_restaurant_1_1777651660873.png" }
         ],
         paris: [
             { id: "rest3", name: "Le Petit Bistro", rating: 4.7, offer: "Şarap İkramı", lat: 48.8530, lng: 2.3490, img: "gourmet_restaurant_2_1777651676982.png" },
-            { id: "rest4", name: "L'Avenue", rating: 4.6, offer: "%10 İndirim", lat: 48.8660, lng: 2.3050, img: "gourmet_restaurant_2_1777651676982.png" }
+            { id: "rest4", name: "L'Avenue", rating: 4.6, offer: "%10 İndirim", lat: 48.8660, lng: 2.3050, img: "gourmet_restaurant_2_1777651676982.png" },
+            { id: "rest21", name: "Angelina Paris", rating: 4.8, offer: "Özel Macaron", lat: 48.8650, lng: 2.3280, img: "gourmet_restaurant_2_1777651676982.png" }
         ],
         roma: [
             { id: "rest5", name: "Trattoria Da Enzo", rating: 4.9, offer: "Özel Tatlı", lat: 41.8880, lng: 12.4780, img: "gourmet_restaurant_2_1777651676982.png" },
-            { id: "rest15", name: "Roscioli Salumeria", rating: 4.8, offer: "Tadım Tabağı", lat: 41.8940, lng: 12.4720, img: "gourmet_restaurant_1_1777651660873.png" }
+            { id: "rest15", name: "Roscioli Salumeria", rating: 4.8, offer: "Tadım Tabağı", lat: 41.8940, lng: 12.4720, img: "gourmet_restaurant_1_1777651660873.png" },
+            { id: "rest22", name: "La Pergola", rating: 4.9, offer: "%5 İndirim", lat: 41.9190, lng: 12.4460, img: "gourmet_restaurant_2_1777651676982.png" }
         ],
         berlin: [
             { id: "rest6", name: "Curry 36", rating: 4.7, offer: "%10 İndirim", lat: 52.4936, lng: 13.3883, img: "gourmet_restaurant_1_1777651660873.png" },
-            { id: "rest7", name: "Monsieur Vuong", rating: 4.8, offer: "Ücretsiz İçecek", lat: 52.5270, lng: 13.4070, img: "gourmet_restaurant_2_1777651676982.png" }
+            { id: "rest7", name: "Monsieur Vuong", rating: 4.8, offer: "Ücretsiz İçecek", lat: 52.5270, lng: 13.4070, img: "gourmet_restaurant_2_1777651676982.png" },
+            { id: "rest23", name: "Facil", rating: 4.9, offer: "Özel Karşılama", lat: 52.5090, lng: 13.3760, img: "gourmet_restaurant_1_1777651660873.png" }
         ],
         barselona: [
             { id: "rest8", name: "El Nacional", rating: 4.8, offer: "%15 İndirim", lat: 41.3890, lng: 2.1670, img: "gourmet_restaurant_1_1777651660873.png" },
             { id: "rest9", name: "Tapas 24", rating: 4.7, offer: "Özel Tapas", lat: 41.3910, lng: 2.1650, img: "gourmet_restaurant_2_1777651676982.png" },
-            { id: "rest16", name: "Cervecería Catalana", rating: 4.9, offer: "Sıra Beklemeden Giriş", lat: 41.3920, lng: 2.1620, img: "gourmet_restaurant_1_1777651660873.png" }
+            { id: "rest16", name: "Cervecería Catalana", rating: 4.9, offer: "Sıra Beklemeden Giriş", lat: 41.3920, lng: 2.1620, img: "gourmet_restaurant_1_1777651660873.png" },
+            { id: "rest24", name: "Disfrutar", rating: 4.9, offer: "Mutfak Turu", lat: 41.3880, lng: 2.1530, img: "gourmet_restaurant_2_1777651676982.png" }
         ],
         londra: [
             { id: "rest10", name: "The Ledbury", rating: 4.9, offer: "Özel Tadım", lat: 51.5170, lng: -0.2000, img: "gourmet_london_1777651843468.png" },
             { id: "rest11", name: "Dishoom", rating: 4.8, offer: "Ücretsiz Chai", lat: 51.5120, lng: -0.1280, img: "gourmet_london_1777651843468.png" },
-            { id: "rest17", name: "Sketch", rating: 4.7, offer: "%10 İndirim", lat: 51.5128, lng: -0.1415, img: "gourmet_london_1777651843468.png" }
+            { id: "rest17", name: "Sketch", rating: 4.7, offer: "%10 İndirim", lat: 51.5128, lng: -0.1415, img: "gourmet_london_1777651843468.png" },
+            { id: "rest25", name: "The Ritz", rating: 4.9, offer: "Geleneksel Çay", lat: 51.5070, lng: -0.1420, img: "gourmet_london_1777651843468.png" }
         ],
         atina: [
             { id: "rest12", name: "Karamanlidika", rating: 4.9, offer: "%10 İndirim", lat: 37.9800, lng: 23.7250, img: "gourmet_restaurant_1_1777651660873.png" },
@@ -670,7 +713,39 @@
         ],
         amsterdam: [
             { id: "rest13", name: "De Kas", rating: 4.8, offer: "Bahçe Tadımı", lat: 52.3520, lng: 4.9310, img: "gourmet_amsterdam_1777651860049.png" },
-            { id: "rest14", name: "Moeders", rating: 4.7, offer: "Ücretsiz Kahve", lat: 52.3700, lng: 4.8770, img: "gourmet_amsterdam_1777651860049.png" }
+            { id: "rest14", name: "Moeders", rating: 4.7, offer: "Ücretsiz Kahve", lat: 52.3700, lng: 4.8770, img: "gourmet_amsterdam_1777651860049.png" },
+            { id: "rest26", name: "The Seafood Bar", rating: 4.8, offer: "Özel Soslu Karides", lat: 52.3610, lng: 4.8790, img: "gourmet_amsterdam_1777651860049.png" }
+        ],
+        tokyo: [
+            { id: "rest27", name: "Sushi Saito", rating: 4.9, offer: "Özel Şef Menüsü", lat: 35.6630, lng: 139.7360, img: "gourmet_restaurant_2_1777651676982.png" },
+            { id: "rest28", name: "Ichiran Ramen", rating: 4.8, offer: "Ekstra Yumurta", lat: 35.6610, lng: 139.7010, img: "gourmet_restaurant_1_1777651660873.png" }
+        ],
+        kapadokya: [
+            { id: "rest29", name: "Seten Restaurant", rating: 4.8, offer: "Yerel Şarap Tadımı", lat: 38.6430, lng: 34.8310, img: "gourmet_restaurant_1_1777651660873.png" }
+        ],
+        antalya: [
+            { id: "rest30", name: "7 Mehmet", rating: 4.9, offer: "Geleneksel Tatlı", lat: 36.8770, lng: 30.6650, img: "gourmet_restaurant_2_1777651676982.png" }
+        ],
+        izmir: [
+            { id: "rest31", name: "Yengeç Restoran", rating: 4.8, offer: "Meze İkramı", lat: 38.4230, lng: 27.1420, img: "gourmet_restaurant_1_1777651660873.png" }
+        ],
+        venedik: [
+            { id: "rest32", name: "Osteria alle Testiere", rating: 4.9, offer: "Özel Deniz Ürünleri", lat: 45.4380, lng: 12.3390, img: "gourmet_restaurant_2_1777651676982.png" }
+        ],
+        floransa: [
+            { id: "rest33", name: "Trattoria Za Za", rating: 4.8, offer: "Truffle Soslu Makarna", lat: 43.7770, lng: 11.2580, img: "gourmet_restaurant_1_1777651660873.png" }
+        ],
+        nice: [
+            { id: "rest34", name: "Le Plongeoir", rating: 4.8, offer: "Deniz Manzaralı Masa", lat: 43.6950, lng: 7.2830, img: "gourmet_restaurant_2_1777651676982.png" }
+        ],
+        munih: [
+            { id: "rest35", name: "Hofbräuhaus", rating: 4.7, offer: "Özel Bira Tadımı", lat: 48.1370, lng: 11.5800, img: "gourmet_restaurant_1_1777651660873.png" }
+        ],
+        madrid: [
+            { id: "rest36", name: "Botín", rating: 4.8, offer: "Tarihi Fırın Turu", lat: 40.4140, lng: -3.7060, img: "gourmet_restaurant_2_1777651676982.png" }
+        ],
+        kyoto: [
+            { id: "rest37", name: "Kichi Kichi Omurice", rating: 4.9, offer: "Özel Performanslı Yemek", lat: 35.0110, lng: 135.7680, img: "gourmet_restaurant_1_1777651660873.png" }
         ]
     };
 
@@ -786,17 +861,39 @@
             dayGroups.push(places.slice(i * placesPerDay, (i + 1) * placesPerDay));
         }
         
+        // Şehre ait partner restoranları al
+        const cityId = Object.keys(citiesByCountry).find(k => citiesByCountry[k].some(c => c.name === city.name)) || '';
+        const partners = partnerRestaurantsByCity[cityId] || [];
+
         let daysHtml = `<div class="days-list">`;
         dayGroups.forEach((group, idx) => {
+            // Her gün için rastgele bir partner restoran seç
+            const randomPartner = partners.length > 0 ? partners[idx % partners.length] : null;
+
             daysHtml += `
-                <div class="day-card">
-                    <div class="day-title">📅 ${idx+1}. Gün (${group.length} yer)</div>
-                    ${group.map((pl, i) => `
-                        <div class="route-place" data-lat="${pl.lat}" data-lng="${pl.lng}">
-                            <div class="route-order">${idx * 2 + i + 1}</div>
-                            <div class="place-info"><strong>${pl.name}</strong><span>${pl.desc}</span></div>
+                <div class="day-group">
+                    <div class="day-header">Gün ${idx + 1}</div>
+                    ${group.map((p, pIdx) => `
+                        <div class="route-place" data-lat="${p.lat}" data-lng="${p.lng}">
+                            <div class="route-order">${idx * placesPerDay + pIdx + 1}</div>
+                            <div class="place-info"><strong>${p.name}</strong><span>${p.desc}</span></div>
                         </div>
                     `).join('')}
+                    
+                    ${randomPartner ? `
+                        <div class="meal-recommendation">
+                            <div class="meal-icon">🍱</div>
+                            <div class="meal-info">
+                                <div class="meal-badge">NEREDE YEMEK YENİR?</div>
+                                <h4>${randomPartner.name}</h4>
+                                <p>Sistemimizdeki popüler gurme durağı.</p>
+                                <div class="meal-offer">🎁 ${randomPartner.offer}</div>
+                                <button class="meal-nav-btn" onclick="L.marker([${randomPartner.lat}, ${randomPartner.lng}]).addTo(mapInstance).bindPopup('<b>${randomPartner.name}</b><br>${randomPartner.offer}').openPopup(); mapInstance.setView([${randomPartner.lat}, ${randomPartner.lng}], 15);">
+                                    <i class="fas fa-location-arrow"></i> Restorana Yol Tarifi
+                                </button>
+                            </div>
+                        </div>
+                    ` : ''}
                 </div>
             `;
         });
